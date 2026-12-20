@@ -1,0 +1,203 @@
+/* Same local faces and tokens as the marketplace, with Pages-relative URLs. */
+@font-face {
+  font-family: Inter;
+  src: url("./inter.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Sora;
+  src: url("./sora.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --canvas: var(--negadex-white);
+  --text: var(--negadex-ink);
+  --muted: var(--negadex-slate);
+  --referral-text: var(--negadex-ink);
+  --accent: var(--negadex-negade-green);
+  --poster: url("./poster-light.jpg");
+  --display-font: Sora, Inter, sans-serif;
+  font: 16px/1.5 Inter, "Segoe UI", sans-serif;
+  background: var(--canvas);
+  color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: var(--negadex-ink);
+    --text: var(--negadex-white);
+    --muted: var(--negadex-line);
+    --referral-text: var(--negadex-line);
+    --accent: var(--negadex-mint);
+    --poster: url("./poster-dark.jpg");
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none; }
+body, h1, h2, p { margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button:focus-visible, input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  gap: clamp(2.5rem, 6vh, 6rem);
+  padding: min(5.5vw, 10vh) 5.5vw;
+}
+/* Use only the right-hand artwork from each supplied 1600 × 900 poster.
+   The heading, actions, and wordmark above it are independent live elements. */
+.poster {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(30vw, 53.333vh);
+  aspect-ratio: 480 / 900;
+  background: var(--poster) right center / auto 100% no-repeat;
+}
+/* Continue the plain vertical band across the poster's printed full stop. */
+.poster::before {
+  content: "";
+  position: absolute;
+  inset: -25% 0 25%;
+  background: inherit;
+  clip-path: inset(48% 80% 24% 0);
+}
+.brand { display: block; width: clamp(10rem, 21.1vw, 25rem); height: auto; }
+h1, h2, footer { font-family: var(--display-font); font-weight: 600; }
+h1 {
+  font-size: clamp(4rem, min(10vw, 19vh), 13rem);
+  letter-spacing: -.035em;
+  line-height: 1.1;
+}
+.intro {
+  margin-top: clamp(1.25rem, 1.35vw, 2.25rem);
+  font-size: clamp(1.25rem, 2vw, 2.5rem);
+  line-height: 1.375;
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 1.75vw, 2.25rem);
+  flex-wrap: wrap;
+  margin-top: clamp(1.75rem, 2vw, 2.5rem);
+}
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .7em;
+  padding: .8em 1.55em;
+  min-height: 48px;
+  font-weight: 600;
+  font-size: clamp(1.125rem, 1.875vw, 2.25rem);
+  line-height: 1.25;
+  border: 0;
+  border-radius: .6em;
+  color: var(--negadex-white);
+  background: var(--negadex-negade-green);
+}
+.primary svg { width: .85em; height: .85em; stroke-width: 2.4; }
+.primary:hover:enabled {
+  background: color-mix(in srgb, var(--negadex-negade-green) 80%, var(--negadex-ink));
+}
+.primary:disabled {
+  color: var(--negadex-slate);
+  background: var(--negadex-line);
+  cursor: wait;
+}
+.referral {
+  color: var(--referral-text);
+  border: max(1px, .125vw) solid var(--negadex-slate);
+  border-radius: 3em;
+  padding: .45em 1.18em;
+  font-weight: 600;
+  font-size: clamp(.875rem, 1.5vw, 1.875rem);
+  line-height: 1.25;
+  text-align: center;
+}
+footer { font-size: clamp(1.125rem, 1.875vw, 2.25rem); letter-spacing: -.01em; line-height: 1.3; }
+
+/* Registration */
+dialog {
+  width: min(29rem, 100% - 2rem);
+  padding: clamp(1.5rem, 5vw, 2.25rem);
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  background: var(--canvas);
+  color: var(--text);
+}
+dialog::backdrop { background: rgb(11 18 32 / 68%); }
+body:has(dialog[open]) { overflow: hidden; }
+#close {
+  position: absolute;
+  inset: .75rem .75rem auto auto;
+  width: 44px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--canvas);
+}
+#close:hover { color: var(--accent); border-color: currentColor; }
+h2 { font-size: clamp(1.5rem, 5vw, 1.875rem); line-height: 1.2; letter-spacing: -.04em; }
+#signup-title { margin-right: 1.75rem; }
+dialog p { margin-top: .75rem; color: var(--muted); }
+form { margin-top: 1.75rem; }
+label { font-weight: 600; font-size: .9375rem; }
+input {
+  width: 100%;
+  margin-top: .45rem;
+  padding: .85rem 1rem;
+  color: inherit;
+  background: var(--canvas);
+  border: 1px solid color-mix(in srgb, var(--text) 46%, var(--canvas));
+  border-radius: .625rem;
+}
+input::placeholder { color: var(--muted); }
+dialog .primary { width: 100%; margin-top: 1.25rem; font-size: 1.0625rem; padding: .95rem 1rem; }
+#feedback:empty { margin: 0; }
+#feedback:not(:empty) {
+  padding: .6rem .875rem;
+  border-left: 4px solid var(--negadex-sell);
+  background: var(--negadex-mist);
+  color: var(--negadex-sell);
+  font-size: .9375rem;
+}
+#confirmation svg { color: var(--accent); margin-bottom: 1rem; }
+
+@media (max-width: 700px) {
+  .page { padding: clamp(1.5rem, 7vw, 2.5rem) 6.5vw; gap: 3rem; }
+  .poster { width: min(51vw, 42vh); }
+  .brand { width: clamp(10rem, 46vw, 13rem); }
+  h1 { font-size: min(21vw, 7rem); line-height: 1.02; max-width: 5em; }
+  .intro { font-size: clamp(1.075rem, 4.7vw, 1.5rem); }
+  .actions { flex-direction: column; align-items: flex-start; }
+  #register { font-size: clamp(1rem, 4.5vw, 1.25rem); width: min(100%, 24rem); padding: 1em .8em; }
+  .referral { font-size: clamp(.8125rem, 3.5vw, 1rem); }
+}
