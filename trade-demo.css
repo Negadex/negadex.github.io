@@ -1,0 +1,325 @@
+/* The order book and trades are a local simulation. */
+.note {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 11.25rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: radial-gradient(ellipse at 90% 12%, #129973, transparent 65%),
+              linear-gradient(115deg, #033e37, #07634e 63%, #034936);
+  color: white;
+}
+.engraving { width: 100%; height: 100%; position: absolute; z-index: -1; inset: 0; }
+.note-copy { padding: 1.5rem; }
+.stage, .note-detail { font-size: .875rem; font-weight: 500; }
+.stage { display: flex; align-items: center; gap: .5rem; }
+.stage svg { color: #a0f7d6; }
+.note-detail { color: #d3f3e6; font-variant-numeric: tabular-nums; }
+.amount { font: 600 clamp(2.5rem, 3.5vw, 3rem)/1.2 var(--display-font); letter-spacing: -.055em; margin: .625rem 0 .25rem; }
+#unit { font-size: .43em; letter-spacing: -.02em; }
+.demo .replay, .note .returned, .cancelled .note .check,
+.demo[data-step="3"] .forward { display: none; }
+.demo[data-step="3"] .replay, .cancelled .note .returned { display: initial; }
+.cancelled .note { background: linear-gradient(115deg, var(--negadex-ink), #194654); }
+.offers { display: grid; grid-auto-rows: 1fr; }
+.offer {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: .875rem;
+  min-height: var(--offer-height);
+  text-align: left;
+  line-height: 1.4;
+  border-radius: .5rem;
+  position: relative;
+}
+.offer + .offer::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  border-top: 1px solid var(--line);
+}
+.offer:focus-visible { outline-offset: 1px; z-index: 1; }
+.offer .avatar { width: 2.375rem; height: 2.375rem; font-size: .875rem; }
+.offer.tried .avatar {
+  font: 600 1rem var(--body-font);
+  color: white;
+  background: var(--negadex-negade-green);
+}
+.trader, .quote { display: grid; gap: .125rem; }
+.completion { color: var(--accent); font-size: .75rem; font-weight: 500; }
+.quote { text-align: right; }
+.quote [data-quantity] { font: 600 1.125rem/1.4 var(--display-font); letter-spacing: -.025em; }
+.trade-count, .unit-rate { font-size: .8125rem; color: var(--muted); font-weight: 400; }
+.buy {
+  margin-left: .5rem;
+  padding: .5rem 1.125rem;
+  border-radius: .5rem;
+  font-size: .875rem;
+  color: white;
+  background: var(--negadex-negade-green);
+}
+.offer:is(:hover, :focus-visible) .buy { background: color-mix(in srgb, var(--negadex-negade-green) 80%, var(--negadex-ink)); }
+.offer:is(:hover, :focus-visible) [data-seller] { color: var(--accent); }
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  height: 2rem;
+  width: 2rem;
+  font: 600 .75rem var(--display-font);
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 50%;
+}
+.chat-heading, .encryption, #composer {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.chat-heading { font-size: 1rem; font-weight: 600; outline: none; }
+.encryption { margin-left: auto; color: var(--muted); font-size: .75rem; font-weight: 400; gap: .3rem; }
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  justify-content: space-between;
+  margin-top: .875rem;
+  padding: .875rem 1rem;
+  background: var(--tint);
+  border-radius: .875rem;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+.account div { display: grid; gap: .25rem; }
+.account div:last-child { text-align: right; }
+.account strong {
+  font: 600 1.0625rem/1.4 var(--display-font);
+  color: var(--text);
+  letter-spacing: -.025em;
+}
+#messages {
+  margin-top: .5rem;
+  height: 11.75rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 .25rem .375rem 0;
+  scrollbar-width: thin;
+}
+#messages:focus-visible { outline: 2px solid var(--accent); border-radius: .375rem; }
+.message {
+  width: fit-content;
+  max-width: 90%;
+  margin-top: .5rem;
+  padding: .55rem .875rem;
+  font-size: .875rem;
+  line-height: 1.45;
+  border-radius: .875rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.outgoing { margin-left: auto; border-bottom-right-radius: .1875rem; background: var(--negadex-negade-green); color: white; }
+.incoming { border-bottom-left-radius: .1875rem; background: color-mix(in srgb, var(--line) 40%, var(--panel)); }
+#composer { margin: .25rem 0 1rem; }
+#message {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 44px;
+  padding: .625rem .875rem;
+  background: var(--panel);
+  font-size: 1rem;
+}
+#composer button { flex: none; width: 44px; color: white; background: var(--negadex-negade-green); }
+#composer button:disabled, #next[aria-disabled="true"], #next:disabled, #previous:disabled {
+  background: var(--negadex-line);
+  color: var(--negadex-slate);
+  cursor: default;
+}
+/* Keep the trophy, ticket and signup floating over the trade receipt. */
+#reward {
+  --accent: var(--negadex-mint);
+  --error: var(--negadex-sell);
+  width: min(32rem, 100% - 1rem);
+  max-height: calc(100dvh - 1rem);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 1rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
+  color: var(--negadex-white);
+}
+#reward::backdrop {
+  background: rgb(6 15 28 / 81%);
+  backdrop-filter: blur(5px);
+}
+@media (prefers-color-scheme: dark) {
+  #reward::backdrop { background: rgb(5 12 23 / 69%); }
+}
+#reward .close {
+  position: fixed;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  color: white;
+  border-color: rgb(255 255 255 / 42%);
+  background: rgb(11 18 32 / 46%);
+}
+#reward .close:hover { background: var(--negadex-ink); border-color: white; }
+/* Keep the signup still if the trophy arrives after the voucher opens. */
+.award-art {
+  width: min(100%, 23rem, 48vh);
+  aspect-ratio: 360 / 292;
+  margin-inline: auto;
+  pointer-events: none;
+}
+.award-art:empty { display: grid; place-items: center; }
+.award-art:empty::before {
+  content: "Launch voucher";
+  padding: 1rem 1.5rem;
+  border-radius: .625rem;
+  color: var(--negadex-ink);
+  background: linear-gradient(120deg, #ffbd30, #fff6b4, #ffcd4a);
+  font: 600 1.0625rem/1.4 var(--display-font);
+  transform: rotate(-4deg);
+}
+#reward-title {
+  margin: 1rem 0 .625rem;
+  font-size: clamp(1.4rem, 5.9vw, 2.125rem);
+  letter-spacing: -.045em;
+  outline: none;
+}
+#reward-copy, #reward-success {
+  max-width: 25rem;
+  margin: 0 auto;
+  font-size: 1.0625rem;
+  color: var(--negadex-mist);
+  text-wrap: balance;
+}
+.reward-fields { display: grid; grid-template-columns: 1fr auto; gap: .625rem; margin-top: 1.5rem; }
+#reward .primary { margin: 0; font-size: 1rem; padding: .75rem 1.25rem; }
+#reward-email {
+  min-width: 0;
+  margin: 0;
+  padding: .75rem 1rem;
+  background: var(--negadex-white);
+  border-color: transparent;
+  color-scheme: light;
+  color: var(--negadex-ink);
+}
+#reward-email::placeholder { color: var(--negadex-slate); }
+#reward-email:focus { outline-offset: 3px; }
+#reward-email[aria-invalid] { border: 2px solid var(--error); }
+#reward-email[aria-invalid]:focus { outline-color: var(--accent); }
+#reward-feedback:not(:empty) {
+  text-align: left;
+  margin-top: .75rem;
+  border-radius: .375rem;
+  padding: .625rem .875rem;
+  background: var(--negadex-mist);
+}
+.receipt { list-style: none; margin: 0; padding: 1.5rem 0; display: grid; gap: 1.125rem; }
+.receipt li { position: relative; padding-left: 2.25rem; font-size: .9375rem; line-height: 1.6; color: var(--muted); }
+.receipt strong { font-weight: 600; color: var(--text); white-space: nowrap; }
+.receipt li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--tint);
+  font-weight: 600;
+}
+.receipt li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: .75rem;
+  top: 1.5rem;
+  height: calc(100% - .375rem);
+  border-left: 1px dashed var(--line);
+}
+.controls { padding-block: var(--controls-pad); gap: .875rem; border-top: 1px dashed var(--line); }
+#previous { width: 44px; border: 1px solid var(--line); }
+#previous:enabled:hover { border-color: var(--accent); color: var(--accent); }
+#cancel-trade { margin-left: auto; border: 1px solid var(--line); padding-inline: 1rem; }
+#cancel-trade:hover { border-color: var(--negadex-sell); color: white; background: var(--negadex-sell); }
+#next { border-radius: .625rem; padding-inline: 1.125rem; background: var(--text); color: var(--canvas); }
+#next:enabled:not([aria-disabled]):hover { background: var(--negadex-negade-green); color: white; }
+#previous[hidden] ~ #next { width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .demo .step:not([hidden]), .engraving :is(.check, .returned) { animation: reveal .32s ease-out; }
+  .buy { transition: background-color .15s, color .15s; }
+  .receipt li { animation: reveal .3s ease-out backwards; }
+  .receipt li:nth-child(2) { animation-delay: .12s; }
+  .receipt li:nth-child(3) { animation-delay: .24s; }
+  .receipt li:nth-child(4) { animation-delay: .36s; }
+  .message { animation: reveal .22s ease-out backwards; }
+  .progress i { transition: background-color .25s; }
+  #next svg { transition: transform .2s; }
+  #next:hover svg { transform: translateX(3px); }
+  @keyframes reveal {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress i, .buy, #next svg { transition-property: none; }
+}
+@media (max-width: 28rem) {
+  .note { min-height: 9rem; border-radius: .875rem; }
+  .note-copy { padding: 1rem; }
+  .stage, .note-detail { font-size: .8125rem; }
+  .amount { font-size: 2.25rem; }
+  .offer { gap: .5rem; font-size: .875rem; }
+  .offer .avatar { width: 2rem; height: 2rem; font-size: .75rem; }
+  .quote [data-quantity] { font-size: 1rem; }
+  .trade-count, .unit-rate { font-size: .75rem; }
+  .buy { margin-left: .125rem; padding: .5rem .875rem; font-size: .8125rem; }
+  .account { font-size: .75rem; padding: .75rem; }
+  .account strong { font-size: .9375rem; }
+  .chat-heading, .receipt li { font-size: .875rem; }
+  .encryption { font-size: .6875rem; }
+  .controls { gap: .5rem; }
+  #cancel-trade { font-size: .875rem; padding-inline: .75rem; }
+  #next { font-size: .875rem; padding-inline: .875rem; }
+  #reward-copy, #reward-success { font-size: .875rem; }
+  .reward-fields { grid-template-columns: 1fr; margin-top: 1.125rem; }
+  #reward .primary, #reward-email { min-height: 48px; }
+  .receipt { gap: .875rem; padding: 1.25rem 0; }
+  .receipt li:not(:last-child)::after { height: calc(100% - .625rem); }
+}
+@media (max-width: 24rem) {
+  #cancel-trade:not([hidden]) + #next svg { display: none; }
+  #cancel-trade, #cancel-trade:not([hidden]) + #next {
+    padding-inline: .5rem;
+    font-size: .8125rem;
+  }
+  .offer { row-gap: .125rem; padding-block: .625rem; }
+  .offer .avatar { grid-column: 1; grid-row: 1 / 3; }
+  .trader { display: contents; }
+  .trader [data-seller] { grid-area: 1 / 2; }
+  .trade-count { grid-area: 2 / 2; }
+  .completion { grid-area: 3 / 1 / 4 / 3; }
+  .quote { grid-area: 1 / 3 / 4; }
+  .buy { grid-area: 1 / 4 / 4; }
+}
+@media (max-width: 22rem) {
+  .note { min-height: 8.375rem; }
+  .note-copy { padding: .875rem; }
+  .stage, .note-detail { font-size: .75rem; }
+  .amount { font-size: 2rem; }
+  .offer { gap: .375rem; }
+  .offer .avatar { width: 1.625rem; height: 1.625rem; }
+  .buy { padding-inline: .625rem; }
+  .message { font-size: .8125rem; padding: .625rem; max-width: 100%; }
+  .chat-heading { gap: .375rem; }
+  .avatar { width: 1.625rem; height: 1.625rem; }
+  .account { padding: .625rem; }
+  .account strong { font-size: .8125rem; }
+  .receipt li { font-size: .8125rem; padding-left: 2rem; }
+}

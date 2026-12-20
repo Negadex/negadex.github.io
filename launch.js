@@ -10,11 +10,13 @@ const published = ['https://negadex.com', 'https://www.negadex.com', 'https://ne
   .includes(location.origin);
 
 const reward = document.querySelector('#reward');
+const rewardForm = reward.querySelector('form');
+const rewardSuccess = reward.querySelector('#reward-success');
 const about = document.querySelector('#about');
 const aboutButton = document.querySelector('#about-open');
 const questions = about.querySelectorAll('details');
-aboutButton.hidden = false;
-aboutButton.addEventListener('click', () => {
+aboutButton.addEventListener('click', event => {
+  event.preventDefault();
   for (const question of questions) question.open = false;
   about.showModal();
   about.scrollTop = 0;
@@ -34,7 +36,10 @@ function onBackdrop(event) {
 }
 
 for (const modal of [dialog, about, reward]) {
-  modal.querySelector('.close').addEventListener('click', () => modal.close());
+  modal.querySelector('.close').addEventListener('click', event => {
+    event.preventDefault();
+    modal.close();
+  });
   // Ignore touch taps and drags that started inside the panel.
   let pressedOutside = false;
   modal.addEventListener('pointerdown', event => {
@@ -45,246 +50,6 @@ for (const modal of [dialog, about, reward]) {
     pressedOutside = false;
   });
 }
-
-const demo = document.querySelector('.demo');
-const book = demo.querySelector('.offers');
-const offerTemplate = demo.querySelector('#offer-template');
-const controls = demo.querySelector('.controls');
-const previous = demo.querySelector('#previous');
-const cancelTrade = demo.querySelector('#cancel-trade');
-const next = demo.querySelector('#next');
-const steps = [...demo.querySelectorAll('.step')];
-const chat = demo.querySelector('.chat');
-const result = demo.querySelector('.result');
-const recap = result.querySelector('.trade-recap');
-const rewardForm = reward.querySelector('form');
-const rewardSuccess = reward.querySelector('#reward-success');
-const confetti = reward.querySelector('.confetti');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const messages = demo.querySelector('#messages');
-const composer = demo.querySelector('#composer');
-const message = demo.querySelector('#message');
-const send = composer.querySelector('button');
-const offers = [
-  {seller: 'Abebe', quantity: 50, rate: 190, trades: 84, completedTrades: 83, account: '09XX XXX 101'},
-  {seller: 'Selam', quantity: 25, rate: 191, trades: 320, completedTrades: 318, account: '09XX XXX 202'},
-  {seller: 'Hanna', quantity: 75, rate: 192, trades: 156, completedTrades: 152, account: '09XX XXX 303'}
-];
-const completed = new Set();
-let selected;
-let payment;
-let replyTimer;
-
-function fillOffer(panel, {seller, quantity, total}) {
-  panel.querySelectorAll('.avatar').forEach(el => { el.textContent = seller[0]; });
-  panel.querySelectorAll('[data-seller]').forEach(el => { el.textContent = seller; });
-  panel.querySelectorAll('[data-quantity]').forEach(el => { el.textContent = `${quantity} USDT`; });
-  panel.querySelectorAll('[data-total]').forEach(el => { el.textContent = `${total} ETB`; });
-}
-
-function updateBook() {
-  demo.querySelector('#seller-count').textContent = `${completed.size} of ${offers.length} tried`;
-  for (const {button, seller, quantity, trades, completion, rate, total} of offers) {
-    const done = completed.has(seller);
-    button.classList.toggle('tried', done);
-    button.querySelector('.avatar').textContent = done ? '✓' : seller[0];
-    button.setAttribute('aria-label',
-      `Buy ${quantity} USDT from ${seller}, ${trades} trades, ${completion} completion rate. ${rate} ETB per USDT, ${total} ETB total.` +
-      (done ? ' Demo completed with this seller.' : ''));
-  }
-}
-
-for (const offer of offers) {
-  const button = offerTemplate.content.firstElementChild.cloneNode(true);
-  offer.button = button;
-  offer.total = (offer.quantity * offer.rate).toLocaleString('en-US');
-  offer.completion = (offer.completedTrades / offer.trades * 100).toFixed(1) + '%';
-  fillOffer(button, offer);
-  button.querySelector('.trade-count').textContent = `${offer.trades} trades`;
-  button.querySelector('.completion').textContent = `${offer.completion} complete`;
-  button.querySelector('.unit-rate').textContent = `${offer.rate} ETB / USDT`;
-  button.addEventListener('click', () => openTrade(offer));
-  book.append(button);
-}
-updateBook();
-demo.querySelector('.book-head').hidden = false;
-
-function showStep(index, summary) {
-  const count = `Step ${index + 1} of ${steps.length}`;
-  demo.dataset.step = index + 1;
-  demo.querySelector('#step-count').textContent = count;
-  demo.querySelectorAll('.progress i').forEach((bar, i) => bar.classList.toggle('filled', i <= index));
-  steps.forEach((panel, i) => { panel.hidden = i !== index; });
-  controls.hidden = index === 0;
-  cancelTrade.hidden = index !== 1 || payment !== 'open';
-  const cancelled = index === 2 && payment === 'cancelled';
-  const finished = index === 2 && completed.size === offers.length;
-  previous.hidden = index !== 1;
-  demo.classList.toggle('cancelled', cancelled);
-  launch.setAttribute('aria-controls', finished ? reward.id : dialog.id);
-  demo.querySelector('#step-summary').textContent = `${count}. ${summary}`;
-}
-
-function showBook(replay) {
-  clearTimeout(replyTimer);
-  messages.replaceChildren();
-  composer.reset();
-  if (replay && completed.size === offers.length) {
-    completed.clear();
-    reward.setAttribute('aria-describedby', 'reward-copy');
-    rewardForm.reset();
-    rewardForm.hidden = false;
-    rewardSuccess.hidden = true;
-  }
-  const focusOffer = replay ? offers.find(o => !completed.has(o.seller)) : selected;
-  selected = null;
-  updateBook();
-  showStep(0, 'Choose an offer.');
-  focusOffer.button.focus();
-}
-
-// This transcript exists only in the current demo. No message is submitted to a service.
-function appendMessage(text, direction) {
-  const bubble = document.createElement('p');
-  bubble.className = 'message ' + direction;
-  const speaker = document.createElement('span');
-  speaker.className = 'sr-only';
-  speaker.textContent = direction === 'incoming' ? selected.seller + ' said ' : 'You said ';
-  const body = document.createElement('bdi');
-  body.textContent = text;
-  bubble.append(speaker, body);
-  messages.append(bubble);
-  messages.scrollTop = messages.scrollHeight;
-}
-
-function openTrade(offer) {
-  selected = offer;
-  payment = 'open';
-  fillOffer(chat, offer);
-  chat.querySelector('#account-number').textContent = offer.account;
-  next.querySelector('span').textContent = 'Mark paid';
-  next.removeAttribute('aria-disabled');
-  send.disabled = true;
-  showStep(1, `${offer.quantity} USDT from ${offer.seller} for ${offer.total} ETB.`);
-  appendMessage(`Hi! I’ve set aside ${offer.quantity} USDT for you.`, 'incoming');
-  chat.querySelector('.chat-heading').focus({preventScroll: true});
-  demo.scrollIntoView({block: 'nearest'});
-}
-
-message.addEventListener('input', () => { send.disabled = !message.value.trim(); });
-composer.addEventListener('submit', event => {
-  event.preventDefault();
-  const text = message.value.trim();
-  if (!text || !selected || chat.hidden) return;
-  appendMessage(text, 'outgoing');
-  message.value = '';
-  send.disabled = true;
-  message.focus();
-});
-
-function markPaid() {
-  if (payment !== 'open') return;
-  cancelTrade.hidden = true;
-  payment = 'checking';
-  next.setAttribute('aria-disabled', 'true');
-  next.querySelector('span').textContent = 'Checking…';
-  appendMessage(`I marked ${selected.total} ETB as paid.`, 'outgoing');
-  replyTimer = setTimeout(() => {
-    appendMessage('Let me check.', 'incoming');
-    replyTimer = setTimeout(() => {
-      payment = 'confirmed';
-      completed.add(selected.seller);
-      appendMessage('Got it! I’ve confirmed your payment.', 'incoming');
-      const finished = completed.size === offers.length;
-      previous.hidden = true;
-      next.querySelector('span').textContent = 'See summary';
-      next.removeAttribute('aria-disabled');
-      demo.querySelector('#step-summary').textContent = finished
-        ? 'Payment confirmed. You traded with all three sellers and earned the trophy!'
-        : 'Payment confirmed. Your trade summary is ready.';
-    }, 1700);
-  }, 600);
-}
-
-function stopCelebration() {
-  confetti.getAnimations({subtree: true}).forEach(animation => animation.cancel());
-  confetti.replaceChildren();
-}
-reducedMotion.addEventListener('change', stopCelebration);
-reward.addEventListener('close', () => {
-  if (!reward.open) stopCelebration();
-});
-
-function showReward() {
-  if (completed.size !== offers.length || reward.open) return;
-  reward.showModal();
-  reward.scrollTop = 0;
-  if (!rewardSuccess.hidden) rewardSuccess.focus();
-  if (reducedMotion.matches || !confetti.animate) return;
-
-  // Let two bursts arc across the viewport behind the trophy and fall away.
-  const {width, height} = confetti.getBoundingClientRect();
-  const colors = ['#ffe071', '#ffb23f', '#94ffda', '#fff', '#2ee6a6'];
-  const count = Math.min(160, Math.max(72, Math.round(width / 9)));
-  for (let i = 0; i < count; i++) {
-    const piece = document.createElement('i');
-    const side = i % 2 ? 1 : -1;
-    const size = 4 + Math.random() * 5;
-    piece.style.width = size + 'px';
-    piece.style.height = size * (1 + Math.random() * 1.35) + 'px';
-    piece.style.background = colors[i % colors.length];
-    confetti.append(piece);
-
-    const start = side === 1 ? 0 : width;
-    const distance = side * width * (.04 + Math.random() * 1.12);
-    const peak = height * (.35 + Math.random() * .81);
-    const spin = side * (540 + Math.random() * 820);
-    const frames = Array.from({length: 31}, (_, index) => {
-      const t = index / 30;
-      const x = start + distance * t * (2 - t) + Math.sin(t * 16) * 20 * t;
-      const y = height * (.84 + .22 * t) - 4 * peak * t * (1 - t);
-      return {transform: `translate(${x}px, ${y}px) rotate(${spin * t}deg) rotateY(${960 * t}deg)`};
-    });
-    const burst = piece.animate(frames, {
-      delay: Math.random() * 420, duration: 2050 + Math.random() * 1650, fill: 'both'
-    });
-    burst.onfinish = () => piece.remove();
-  }
-}
-
-function showResult() {
-  const cancelled = payment === 'cancelled';
-  const finished = !cancelled && completed.size === offers.length;
-  fillOffer(result, selected);
-  result.querySelector('.cancelled-receipt').hidden = !cancelled;
-  recap.hidden = cancelled;
-  result.querySelector('#stage-title').textContent = cancelled ? 'Trade cancelled' : 'Trade complete';
-  result.querySelector('#amount').textContent = selected.quantity;
-  result.querySelector('#exchange').textContent = cancelled
-    ? `Returned to ${selected.seller}` : `${completed.size} of ${offers.length} sellers tried`;
-  next.querySelector('span').textContent = cancelled ? 'Back to offers' : finished ? 'Play again' : 'Try another seller';
-  const summary = cancelled
-    ? `Trade cancelled. ${selected.quantity} USDT returned to ${selected.seller}.`
-    : `Trade complete. ${selected.quantity} USDT arrived in your demo wallet.`;
-  showStep(2, finished ? summary + ' All three sellers complete. You earned the trophy!' : summary);
-  demo.scrollIntoView({block: 'nearest'});
-  next.focus({preventScroll: true});
-  if (finished) showReward();
-}
-
-cancelTrade.addEventListener('click', () => {
-  if (chat.hidden || payment !== 'open') return;
-  payment = 'cancelled';
-  showResult();
-});
-previous.addEventListener('click', () => {
-  if (!chat.hidden && !previous.hidden) showBook(false);
-});
-next.addEventListener('click', () => {
-  if (!result.hidden) showBook(payment === 'confirmed');
-  else if (payment === 'confirmed') showResult();
-  else markPaid();
-});
 
 if (preview) {
   form.action = '/api/early-access';
@@ -310,6 +75,14 @@ async function saveSignup(data, signal) {
   if (!saved || result.error) throw new Error('Signup not confirmed');
 }
 
+function showReward() {
+  if (reward.open || launch.getAttribute('aria-controls') !== reward.id) return;
+  reward.showModal();
+  reward.scrollTop = 0;
+  if (!rewardSuccess.hidden) rewardSuccess.focus();
+  reward.dispatchEvent(new Event('celebrate'));
+}
+
 function showConfirmation(confirmed) {
   title.hidden = copy.hidden = form.hidden = confirmed;
   confirmedTitle.hidden = confirmation.hidden = !confirmed;
@@ -317,9 +90,9 @@ function showConfirmation(confirmed) {
   dialog.setAttribute('aria-describedby', confirmed ? 'confirmed-copy' : copy.id);
 }
 
-launch.hidden = false;
-launch.addEventListener('click', () => {
-  if (!result.hidden && completed.size === offers.length) return showReward();
+launch.addEventListener('click', event => {
+  event.preventDefault();
+  if (launch.getAttribute('aria-controls') === reward.id) return showReward();
   dialog.showModal();
   if (!confirmation.hidden) confirmedTitle.focus();
 });
@@ -339,6 +112,40 @@ for (const signup of [form, rewardForm]) {
   signup.addEventListener('input', clearError);
   signup.addEventListener('reset', clearError);
   signup.addEventListener('submit', submitSignup);
+  signup.querySelector('[type="submit"]').disabled = false;
+}
+
+// A browser-side speed bump shared by both forms. Only attempt times persist.
+// Pageclip's public endpoint cannot enforce these checks on direct requests.
+const attemptsKey = 'negadex.signupAttempts';
+let attempts = [];
+let canStoreAttempts = true;
+function reserveSignup() {
+  const now = Date.now();
+  const minute = 60_000;
+  if (canStoreAttempts) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(attemptsKey));
+      if (Array.isArray(saved)) attempts = saved;
+    } catch {
+      canStoreAttempts = false;
+    }
+  }
+
+  attempts = attempts.filter(time => Number.isFinite(time) && time <= now && time > now - 60 * minute);
+  const recent = attempts.filter(time => time > now - minute);
+  if (attempts.length >= 8) return Math.ceil((attempts[0] + 60 * minute - now) / minute);
+  if (recent.length >= 3) return 1;
+  attempts.push(now);
+  if (canStoreAttempts) {
+    try {
+      localStorage.setItem(attemptsKey, JSON.stringify(attempts));
+    } catch {
+      // Keep counting in this tab, even if storage is readable but full.
+      canStoreAttempts = false;
+    }
+  }
+  return 0;
 }
 
 async function submitSignup(event) {
@@ -347,7 +154,7 @@ async function submitSignup(event) {
   const linkTrophy = signup === rewardForm;
   const modal = linkTrophy ? reward : dialog;
   if (signup.hidden || form.hasAttribute('aria-busy') || rewardForm.hasAttribute('aria-busy')) return;
-  if (linkTrophy && (!reward.open || completed.size !== offers.length)) return;
+  if (!modal.open || (linkTrophy && launch.getAttribute('aria-controls') !== reward.id)) return;
   const email = signup.elements.email;
   const submit = signup.querySelector('[type="submit"]');
   const label = submit.querySelector('span');
@@ -355,6 +162,13 @@ async function submitSignup(event) {
   const progress = modal.querySelector('.signup-progress');
   const feedback = signup.querySelector('[role="alert"]');
   feedback.textContent = '';
+  // Never forward the trap field or other arbitrary form data to Pageclip.
+  if (signup.elements.website.value) {
+    signup.elements.website.value = '';
+    feedback.textContent = 'Please check your email address and try again.';
+    email.focus();
+    return;
+  }
   const address = email.value.trim();
   const [name, domain] = address.split('@');
   if (!email.validity.valid || !domain?.includes('.') || name.length > 64 ||
@@ -370,14 +184,22 @@ async function submitSignup(event) {
     return;
   }
 
+  const wait = reserveSignup();
+  if (wait) {
+    feedback.textContent = 'Too many attempts. Try again in ' + wait + (wait === 1 ? ' minute.' : ' minutes.');
+    return;
+  }
+
   // Keep keyboard focus on the submitter. The busy guard above blocks repeat submissions.
   signup.setAttribute('aria-busy', 'true');
   submit.setAttribute('aria-disabled', 'true');
   email.readOnly = true;
   label.textContent = 'Joining…';
   progress.textContent = 'Joining the waitlist…';
-  if (linkTrophy) previous.disabled = next.disabled = launch.disabled = true;
-  else rewardForm.querySelector('[type="submit"]').disabled = true;
+  const otherButtons = linkTrophy
+    ? [launch, ...document.querySelectorAll('.controls button')]
+    : [rewardForm.querySelector('[type="submit"]')];
+  for (const button of otherButtons) button.disabled = true;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
@@ -403,8 +225,60 @@ async function submitSignup(event) {
     label.textContent = idleLabel;
     signup.removeAttribute('aria-busy');
     progress.textContent = '';
-    if (linkTrophy) previous.disabled = next.disabled = launch.disabled = false;
-    else rewardForm.querySelector('[type="submit"]').disabled = false;
+    for (const button of otherButtons) button.disabled = false;
     if (feedback.textContent && modal.open) email.focus();
   }
 }
+
+// Resolve beside the entry script in both the local tree and the flat Pages export.
+// Classic scripts also work when opening index.html directly from disk.
+const assets = new URL('.', document.currentScript.src);
+function loadFeature(name) {
+  const stylesheet = document.createElement('link');
+  stylesheet.rel = 'stylesheet';
+  stylesheet.href = new URL(name + '.css', assets);
+  const script = document.createElement('script');
+  script.src = new URL(name + '.js', assets);
+  return Promise.all([stylesheet, script].map(asset => new Promise((resolve, reject) => {
+    asset.fetchPriority = 'low';
+    asset.onload = resolve;
+    asset.onerror = reject;
+    document.head.append(asset);
+  }))).catch(error => {
+    stylesheet.remove();
+    script.remove();
+    throw error;
+  });
+}
+
+const loading = document.querySelector('.demo-loading');
+const retry = loading.querySelector('button');
+async function loadDemo() {
+  const restoreFocus = document.activeElement === retry;
+  retry.hidden = true;
+  loading.querySelector('p').textContent = 'Loading offers…';
+  try {
+    await loadFeature('trade-demo');
+    initTradeDemo({launch, dialog, reward, rewardForm, rewardSuccess, showReward, loadFeature});
+    loading.remove();
+    if (restoreFocus && document.activeElement === document.body) document.querySelector('.offer').focus();
+  } catch {
+    loading.querySelector('p').textContent = 'The demo couldn’t load.';
+    retry.hidden = false;
+  }
+}
+retry.addEventListener('click', loadDemo);
+
+// Allow the navigation, pitch and both dialogs to paint before scheduling the game.
+window.addEventListener('load', () => {
+  requestAnimationFrame(() => {
+    document.querySelector('.poster').classList.add('ready');
+    if (!('IntersectionObserver' in window)) return loadDemo();
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      loadDemo();
+    }, {rootMargin: '160px'});
+    observer.observe(document.querySelector('.demo'));
+  });
+}, {once: true});

@@ -1,0 +1,45 @@
+.confetti {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse min(23rem, 68vw) 35% at 50% 70%, transparent 38%, black);
+}
+.confetti i { position: absolute; top: 0; left: 0; border-radius: 1px; }
+.award-art {
+  background: radial-gradient(ellipse closest-side, #ffc44d29, transparent);
+}
+.award-art svg { display: block; width: 100%; overflow: visible; }
+.trophy, .voucher { transform-box: fill-box; transform-origin: center; }
+.voucher { transform: rotate(-4deg); }
+.voucher > use:first-child { filter: drop-shadow(0 6px 6px rgb(0 0 0 / 26%)); }
+.voucher text { font: 600 19px var(--display-font); letter-spacing: -.04em; }
+@media (prefers-reduced-motion: no-preference) {
+  #reward[open] .trophy { animation: lift .8s ease-out both, float 1.9s .8s ease-in-out 2; }
+  #reward[open] .voucher { animation: ticket-in .65s .26s ease-out backwards; }
+  #reward[open] .shine { animation: polish 1.8s .72s ease-in-out 2; }
+  #reward[open] .voucher .shine { animation-delay: 1.08s; }
+  #reward[open] .twinkle { animation: twinkle 1.25s .1s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
+  #reward[open] .trophy .twinkle { animation-delay: .72s; }
+  @keyframes lift {
+    from { opacity: 0; transform: translateY(40px) scale(.48) rotate(-18deg); }
+    55% { opacity: 1; transform: translateY(-12px) scale(1.08) rotate(5deg); }
+    78% { transform: translateY(3px) rotate(-2deg); }
+    to { transform: none; }
+  }
+  @keyframes float {
+    50% { transform: translateY(-10px) rotate(-2deg); }
+  }
+  @keyframes ticket-in {
+    from { opacity: 0; transform: translateY(28px) rotate(7deg) scale(.8); }
+    65% { opacity: 1; transform: translateY(-4px) rotate(-6deg) scale(1.04); }
+  }
+  @keyframes polish {
+    65%, to { transform: translateX(400px); }
+  }
+  @keyframes twinkle {
+    35% { transform: scale(.35); opacity: .45; }
+    75% { transform: scale(1.35); }
+  }
+}
